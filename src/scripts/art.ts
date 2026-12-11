@@ -111,21 +111,82 @@ export const ART = {
     ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+R*0.34, cy+R*0.06); ctx.stroke();
     vignette(ctx,w,h); grain(ctx,w,h,r);
   },
-  "who-owns-this-city"(ctx,w,h,r){
-    const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,"#12151A"); g.addColorStop(1,CV.bg2); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-    let x=0; const base=h*0.78, towerAt=w*0.52;
-    while(x<w){ const bw=w*(0.05+r()*0.07); const tall=Math.abs(x+bw/2-towerAt)<bw*0.6;
-      const bh = tall? h*0.68 : h*(0.18+r()*0.32);
-      ctx.fillStyle = tall? "#2A303A" : CV.bg; ctx.fillRect(x, base-bh, bw-2, bh);
-      for(let wy=base-bh+6; wy<base-6; wy+=Math.max(6,h*0.04)) for(let wx=x+4; wx<x+bw-6; wx+=Math.max(6,w*0.012))
-        if(r()<0.22){ ctx.fillStyle="rgba(231,230,224,0.18)"; ctx.fillRect(wx,wy,2,3); }
-      if(tall){ ctx.fillStyle="rgba(231,230,224,0.75)"; ctx.fillRect(x+bw*0.15, base-bh+h*0.04, bw*0.7-2, h*0.03); }
-      x+=bw; }
-    const s=Math.max(2.2,h*0.022);
-    for(let row=0; row<4; row++) for(let px=s; px<w; px+=s*2.1){
-      person(ctx, px+(row%2)*s + (r()-0.5)*s*0.6, base + s*1.6 + row*s*2.2, s, row===0?CV.y:(row===1?"#C9A93A":"#8A7530")); }
+  "the-coward-with-a-calculator"(ctx,w,h,r){
+    // Hazy sky, faint dawn line on the horizon
+    const hz=h*0.30;
+    let g=ctx.createLinearGradient(0,0,0,hz); g.addColorStop(0,"#15181D"); g.addColorStop(1,"#2E333B");
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,hz);
+    g=ctx.createLinearGradient(0,hz-h*0.05,0,hz); g.addColorStop(0,"rgba(255,216,77,0)"); g.addColorStop(1,"rgba(255,216,77,0.16)");
+    ctx.fillStyle=g; ctx.fillRect(0,hz-h*0.05,w,h*0.05);
+    // Far tree / roof line
+    ctx.fillStyle="#22262D"; let x=0;
+    while(x<w){ const bw=w*(0.02+r()*0.05), bh=h*(0.012+r()*0.035); ctx.fillRect(x,hz-bh,bw,bh+1); x+=bw; }
+    // The field
+    g=ctx.createLinearGradient(0,hz,0,h); g.addColorStop(0,"#3B4048"); g.addColorStop(1,"#1A1D22");
+    ctx.fillStyle=g; ctx.fillRect(0,hz,w,h-hz);
+    // Crowd in perspective: far = small and hazy, near = bigger and darker
+    const railY=h*0.80;
+    const crowd=[];
+    const n=Math.max(70,Math.round(w*h/6500));
+    for(let i=0;i<n;i++){ const t=Math.pow(r(),1.6); crowd.push({t, x:r()*w}); }
+    crowd.sort((a,b)=>a.t-b.t);
+    const yOf=t=>hz+h*0.015+t*(railY-hz-h*0.02);
+    const sOf=t=>h*(0.006+t*0.022);
+    crowd.forEach(p=>{ const c=Math.round(78-p.t*34); person(ctx,p.x,yOf(p.t),sOf(p.t),`rgb(${c},${c+4},${c+11})`,(r()-0.5)*0.3); });
+    // The one still standing
+    const yt=0.45, yx=w*0.72;
+    person(ctx,yx,yOf(yt),sOf(yt)*1.05,CV.y);
+    // The fence: top rail and posts
+    ctx.fillStyle="#262A31"; ctx.fillRect(0,railY,w,h-railY);
+    const pw=Math.max(6,h*0.035);
+    for(let px=w*0.06; px<w; px+=Math.max(w*0.16,h*0.5)){ ctx.fillStyle="#1D2026"; ctx.fillRect(px,railY+h*0.05,pw,h); }
+    ctx.fillStyle="#30353D"; ctx.fillRect(0,railY,w,h*0.05);
+    ctx.fillStyle="rgba(231,230,224,0.10)"; ctx.fillRect(0,railY,w,Math.max(1,h*0.004));
+    ctx.fillStyle="#1D2026"; ctx.fillRect(0,railY+h*0.05,w,h*0.008);
+    // The man on the fence: back to us, propped on one elbow, legs stretched, smoking
+    const L=Math.min(w*0.62,h*1.02), x0=w*0.10, B=railY+1;
+    const P=(u,v)=>[x0+u*L,B-v*L];
+    const body="#111317", rim="rgba(170,178,190,0.32)", lw=Math.max(1,h*0.0035);
+    const poly=(pts,stroke)=>{ ctx.beginPath(); pts.forEach((p,i)=>{ const [a,b]=P(p[0],p[1]); i?ctx.lineTo(a,b):ctx.moveTo(a,b); }); ctx.closePath(); ctx.fillStyle=body; ctx.fill(); };
+    // legs, ankles crossed
+    ctx.beginPath(); ctx.moveTo(...P(0.28,0)); ctx.lineTo(...P(0.30,0.13));
+    ctx.quadraticCurveTo(...P(0.55,0.115),...P(0.88,0.06)); ctx.lineTo(...P(0.90,0)); ctx.closePath();
+    ctx.fillStyle=body; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(...P(0.30,0.13)); ctx.quadraticCurveTo(...P(0.55,0.115),...P(0.88,0.06));
+    ctx.strokeStyle=rim; ctx.lineWidth=lw; ctx.stroke();
+    // bare feet pointing up
+    [[0.905,0.075,-0.5],[0.885,0.085,-0.1]].forEach(([u,v,rot])=>{ ctx.save(); ctx.translate(...P(u,v)); ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0,0,L*0.016,L*0.04,0,0,Math.PI*2); ctx.fillStyle=body; ctx.fill(); ctx.strokeStyle=rim; ctx.lineWidth=lw; ctx.stroke(); ctx.restore(); });
+    // torso, wide back rising from the hip to the shoulders
+    ctx.beginPath(); ctx.moveTo(...P(-0.02,0)); ctx.lineTo(...P(0.40,0));
+    ctx.quadraticCurveTo(...P(0.38,0.12),...P(0.27,0.17));
+    ctx.quadraticCurveTo(...P(0.22,0.25),...P(0.13,0.26));
+    ctx.quadraticCurveTo(...P(0.04,0.25),...P(0.02,0.18));
+    ctx.quadraticCurveTo(...P(-0.03,0.08),...P(-0.02,0));
+    ctx.closePath(); ctx.fillStyle=body; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(...P(0.38,0.10)); ctx.quadraticCurveTo(...P(0.36,0.13),...P(0.27,0.17));
+    ctx.quadraticCurveTo(...P(0.22,0.25),...P(0.13,0.26)); ctx.quadraticCurveTo(...P(0.04,0.25),...P(0.02,0.18));
+    ctx.strokeStyle=rim; ctx.lineWidth=lw; ctx.stroke();
+    // head and neck
+    ctx.fillStyle=body; ctx.fillRect(...P(0.10,0.30),L*0.045,L*0.06);
+    ctx.beginPath(); ctx.arc(...P(0.12,0.325),L*0.058,0,Math.PI*2); ctx.fill(); ctx.strokeStyle=rim; ctx.stroke();
+    // raised arm: shoulder -> elbow -> hand beside the head
+    ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle=body; ctx.lineWidth=L*0.042;
+    ctx.beginPath(); ctx.moveTo(...P(0.21,0.22)); ctx.lineTo(...P(0.29,0.27)); ctx.lineTo(...P(0.235,0.34)); ctx.stroke();
+    ctx.strokeStyle=rim; ctx.lineWidth=lw;
+    ctx.beginPath(); ctx.moveTo(...P(0.22,0.245)); ctx.lineTo(...P(0.30,0.29)); ctx.lineTo(...P(0.255,0.35)); ctx.stroke();
+    const [hx,hy]=P(0.235,0.345);
+    ctx.fillStyle=body; ctx.beginPath(); ctx.arc(hx,hy,L*0.022,0,Math.PI*2); ctx.fill();
+    // cigarette and ember
+    ctx.strokeStyle="rgba(231,230,224,0.85)"; ctx.lineWidth=Math.max(1.2,L*0.006);
+    ctx.beginPath(); ctx.moveTo(hx+L*0.012,hy-L*0.008); ctx.lineTo(hx+L*0.04,hy-L*0.02); ctx.stroke();
+    ctx.fillStyle="#FFB347"; ctx.beginPath(); ctx.arc(hx+L*0.042,hy-L*0.021,Math.max(1.2,L*0.005),0,Math.PI*2); ctx.fill();
+    // smoke drifting up
+    let sx=hx+L*0.045, sy=hy-L*0.03;
+    for(let i=0;i<12;i++){ sx+=L*(0.002+r()*0.012)-L*0.004; sy-=L*0.02;
+      ctx.fillStyle=`rgba(231,230,224,${0.09-i*0.006})`; ctx.beginPath(); ctx.arc(sx,sy,L*(0.008+i*0.004),0,Math.PI*2); ctx.fill(); }
     vignette(ctx,w,h); grain(ctx,w,h,r);
-  }
+  },
 };
 export { seedRng, person };
 export function drawCovers(){
